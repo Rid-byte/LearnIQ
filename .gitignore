@@ -1,0 +1,25 @@
+# Secrets. Example files are the only env files that belong in git.
+.env
+.env.local
+.env.*.local
+!.env.example
+!**/.env.example
+!**/.env.local.example
+
+# Python
+backend/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.pem

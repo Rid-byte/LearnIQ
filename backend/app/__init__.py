@@ -1,0 +1,1 @@
+"""LearnIQ FastAPI backend."""
