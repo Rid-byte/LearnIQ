@@ -22,9 +22,12 @@ class Settings(BaseSettings):
     database_url: str
     frontend_origin: str
 
-    # Read now so later phases do not need a new config shape. Unused in Phase 1.
-    jwt_secret: str | None = None
+    # JWT_SECRET is required from Phase 2 onwards. The app refuses to start
+    # without it so a misconfigured deployment fails loudly, not silently.
+    jwt_secret: str
     jwt_expire_minutes: int = 1440
+
+    # LLM settings — unused until Phase 11.
     llm_provider: str = "gemini"
     llm_api_key: str | None = None
     llm_model: str | None = None
@@ -41,6 +44,16 @@ class Settings(BaseSettings):
         # Browsers send Origin without a trailing slash. A slash in .env
         # would make CORS reject the real frontend.
         return value.rstrip("/")
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def require_jwt_secret(cls, value: str) -> str:
+        if not value or not value.strip():
+            raise ValueError(
+                "JWT_SECRET must be set in backend/.env. "
+                "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+        return value
 
 
 settings = Settings()

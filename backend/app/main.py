@@ -1,7 +1,6 @@
 """LearnIQ API entrypoint.
 
-Phase 1 only exposes a health check. Business logic stays out of this file:
-the database ping lives in database.py.
+Registers routers and middleware. Business logic stays out of this file.
 """
 
 import logging
@@ -12,13 +11,13 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.database import check_database
+from app.routers import auth as auth_router
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="LearnIQ API", version="0.1.0")
+app = FastAPI(title="LearnIQ API", version="0.2.0")
 
 # Only the configured frontend may call this API from a browser.
-# A wildcard origin would let any website read authenticated responses later.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
@@ -27,19 +26,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount routers. All endpoints sit under /api to match NEXT_PUBLIC_API_URL.
+app.include_router(auth_router.router, prefix="/api")
+
 
 @app.get("/api/health")
 def health() -> JSONResponse:
-    """Report whether the API process and MySQL are reachable.
-
-    The path is /api/health so it lines up with NEXT_PUBLIC_API_URL,
-    which already ends in /api.
-    """
+    """Report whether the API process and MySQL are reachable."""
     try:
         check_database()
     except Exception as exc:
-        # The exception text can contain the database URL, including the
-        # password. Log the error type only, and return a fixed message.
         logger.error("Database health check failed: %s", type(exc).__name__)
         return JSONResponse(
             status_code=503,
