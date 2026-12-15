@@ -140,6 +140,82 @@ export async function getMe(token: string): Promise<UserResponse> {
 }
 
 // ---------------------------------------------------------------------------
+// Content types
+// ---------------------------------------------------------------------------
+
+export type SegmentOut = {
+  id: number;
+  title: string;
+  youtube_id: string;
+  start_sec: number;
+  end_sec: number | null;
+  order_index: number;
+};
+
+export type ConceptListItem = {
+  id: number;
+  name: string;
+  slug: string;
+  order_index: number;
+  description: string | null;
+  prerequisite_ids: number[];
+};
+
+export type ConceptDetail = {
+  id: number;
+  name: string;
+  slug: string;
+  order_index: number;
+  description: string | null;
+  prerequisite_ids: number[];
+  segments: SegmentOut[];
+  question_count: number;
+};
+
+// ---------------------------------------------------------------------------
+// Content API calls
+// ---------------------------------------------------------------------------
+
+export async function getConcepts(token: string): Promise<ConceptListItem[]> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/concepts`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load concepts.");
+    throw new Error(message);
+  }
+
+  return (await response.json()) as ConceptListItem[];
+}
+
+export async function getConceptBySlug(
+  slug: string,
+  token: string,
+): Promise<ConceptDetail> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/concepts/${encodeURIComponent(slug)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+
+  if (response.status === 404) throw new Error("NOT_FOUND");
+
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load concept.");
+    throw new Error(message);
+  }
+
+  return (await response.json()) as ConceptDetail;
+}
+
+// ---------------------------------------------------------------------------
 // Health (unchanged from Phase 1)
 // ---------------------------------------------------------------------------
 

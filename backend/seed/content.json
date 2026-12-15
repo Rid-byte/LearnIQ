@@ -1,0 +1,442 @@
+{
+  "concepts": [
+    {
+      "name": "Pointers",
+      "slug": "pointers",
+      "order_index": 1,
+      "description": "A pointer stores the memory address of another variable. Understanding pointers is essential before studying any data structure built from nodes, because every node in a linked list, tree, or graph is connected to other nodes through pointers.",
+      "prerequisites": [],
+      "segments": [
+        {
+          "title": "What is a Pointer? (Intro)",
+          "youtube_id": "REPLACE_ME_1",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Pointer Arithmetic and Common Pitfalls",
+          "youtube_id": "REPLACE_ME_2",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "What does a pointer variable store?",
+          "option_a": "The value of another variable",
+          "option_b": "The memory address of another variable",
+          "option_c": "The size of another variable in bytes",
+          "option_d": "The name of another variable",
+          "correct_option": "b",
+          "explanation": "A pointer holds the memory address where another variable lives, not the value itself.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "In C, which operator is used to get the address of a variable?",
+          "option_a": "*",
+          "option_b": "&",
+          "option_c": "->",
+          "option_d": ".",
+          "correct_option": "b",
+          "explanation": "The & (address-of) operator returns the memory address of its operand.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What is the output of: int x = 5; int *p = &x; printf(\"%d\", *p);",
+          "option_a": "The address of x",
+          "option_b": "0",
+          "option_c": "5",
+          "option_d": "Undefined behaviour",
+          "correct_option": "c",
+          "explanation": "The dereference operator * follows the pointer to the value at that address, which is 5.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "If int *p = NULL, what happens when you dereference p?",
+          "option_a": "Returns 0",
+          "option_b": "Returns the address 0x0",
+          "option_c": "Causes a segmentation fault (undefined behaviour)",
+          "option_d": "Automatically allocates memory",
+          "correct_option": "c",
+          "explanation": "Dereferencing a NULL pointer is undefined behaviour and typically causes a crash.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "What does pointer arithmetic `p + 1` do when p is an int pointer on a 4-byte int system?",
+          "option_a": "Adds 1 byte to the address",
+          "option_b": "Adds 4 bytes to the address",
+          "option_c": "Adds 8 bytes to the address",
+          "option_d": "Multiplies the address by 1",
+          "correct_option": "b",
+          "explanation": "Pointer arithmetic scales by the size of the pointed-to type. p+1 on an int* advances 4 bytes (sizeof(int)).",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Arrays",
+      "slug": "arrays",
+      "order_index": 2,
+      "description": "An array is a contiguous block of memory holding elements of the same type, accessed by index in O(1) time. Arrays are the simplest and most widely used data structure and are the foundation for more complex structures like stacks and queues.",
+      "prerequisites": ["pointers"],
+      "segments": [
+        {
+          "title": "Arrays: Indexing, Traversal and Memory Layout",
+          "youtube_id": "REPLACE_ME_3",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Insertion and Deletion in Arrays",
+          "youtube_id": "REPLACE_ME_4",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "What is the time complexity of accessing an element by index in an array?",
+          "option_a": "O(n)",
+          "option_b": "O(log n)",
+          "option_c": "O(1)",
+          "option_d": "O(n²)",
+          "correct_option": "c",
+          "explanation": "Arrays store elements contiguously, so the address of element i can be computed directly as base + i × size, giving O(1) access.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "In a zero-indexed array of size n, what is the index of the last element?",
+          "option_a": "n",
+          "option_b": "n - 1",
+          "option_c": "n + 1",
+          "option_d": "n / 2",
+          "correct_option": "b",
+          "explanation": "Zero-based indexing means the first element is at index 0 and the last is at index n-1.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What is the worst-case time complexity of inserting an element at the beginning of an array of size n?",
+          "option_a": "O(1)",
+          "option_b": "O(log n)",
+          "option_c": "O(n)",
+          "option_d": "O(n log n)",
+          "correct_option": "c",
+          "explanation": "Every existing element must be shifted one position to the right, which takes O(n) time.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "Which of the following is NOT a characteristic of a static array?",
+          "option_a": "Fixed size set at declaration",
+          "option_b": "Elements stored in contiguous memory",
+          "option_c": "O(1) random access by index",
+          "option_d": "Automatic resizing when full",
+          "correct_option": "d",
+          "explanation": "Static arrays have a fixed size. Dynamic arrays (like std::vector) handle resizing; plain arrays do not.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "A 2D array A[3][4] is stored in row-major order. What is the offset of element A[1][2] from the base address (each element is 1 unit)?",
+          "option_a": "5",
+          "option_b": "6",
+          "option_c": "7",
+          "option_d": "9",
+          "correct_option": "b",
+          "explanation": "Row-major offset = row × num_columns + col = 1 × 4 + 2 = 6.",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    {
+      "name": "Linked Lists",
+      "slug": "linked-lists",
+      "order_index": 3,
+      "description": "A linked list is a sequence of nodes where each node holds a value and a pointer to the next node. Unlike arrays, linked lists allow O(1) insertion and deletion at the head without shifting elements, but sacrifice O(1) random access.",
+      "prerequisites": ["arrays"],
+      "segments": [
+        {
+          "title": "Singly Linked List: Structure and Traversal",
+          "youtube_id": "REPLACE_ME_5",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Insertion and Deletion in a Linked List",
+          "youtube_id": "REPLACE_ME_6",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "What is the time complexity of accessing the k-th element of a singly linked list?",
+          "option_a": "O(1)",
+          "option_b": "O(log k)",
+          "option_c": "O(k)",
+          "option_d": "O(n²)",
+          "correct_option": "c",
+          "explanation": "You must traverse from the head node one step at a time, so accessing the k-th element takes O(k) time.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What does the `next` pointer of the last node in a singly linked list point to?",
+          "option_a": "The head node",
+          "option_b": "Itself",
+          "option_c": "NULL",
+          "option_d": "The previous node",
+          "correct_option": "c",
+          "explanation": "The last node's next pointer is NULL to mark the end of the list.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What is the time complexity of inserting a node at the head of a singly linked list?",
+          "option_a": "O(n)",
+          "option_b": "O(log n)",
+          "option_c": "O(n²)",
+          "option_d": "O(1)",
+          "correct_option": "d",
+          "explanation": "Inserting at the head only requires updating the new node's next pointer and the head pointer — constant time.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "Which linked list variant allows traversal in both directions?",
+          "option_a": "Singly linked list",
+          "option_b": "Circular linked list",
+          "option_c": "Doubly linked list",
+          "option_d": "Skip list",
+          "correct_option": "c",
+          "explanation": "A doubly linked list has both `next` and `prev` pointers, enabling forward and backward traversal.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "To delete a node at a known position (not the head or tail) in a singly linked list, what must you have a reference to?",
+          "option_a": "The node to delete",
+          "option_b": "The node after the one to delete",
+          "option_c": "The node before the one to delete",
+          "option_d": "Both the head and the node to delete",
+          "correct_option": "c",
+          "explanation": "To re-link around the deleted node you need to update `previous.next = node_to_delete.next`, so you need the predecessor.",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Stacks",
+      "slug": "stacks",
+      "order_index": 4,
+      "description": "A stack is a Last-In, First-Out (LIFO) data structure. Elements are pushed onto the top and popped from the top. Stacks are used in function call management, expression evaluation, undo systems, and depth-first search.",
+      "prerequisites": ["linked-lists"],
+      "segments": [
+        {
+          "title": "Stack Concepts: Push, Pop, Peek",
+          "youtube_id": "REPLACE_ME_7",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Stack Applications: Balanced Brackets and Expression Evaluation",
+          "youtube_id": "REPLACE_ME_8",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "Which principle does a stack follow?",
+          "option_a": "First In, First Out (FIFO)",
+          "option_b": "Last In, First Out (LIFO)",
+          "option_c": "Random access",
+          "option_d": "Priority-based access",
+          "correct_option": "b",
+          "explanation": "A stack is LIFO: the most recently pushed element is the first to be popped.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What operation adds an element to the top of a stack?",
+          "option_a": "Enqueue",
+          "option_b": "Insert",
+          "option_c": "Push",
+          "option_d": "Append",
+          "correct_option": "c",
+          "explanation": "Push adds an element to the top of the stack.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "If you push A, B, C onto a stack in that order and then pop twice, what element is now on top?",
+          "option_a": "A",
+          "option_b": "B",
+          "option_c": "C",
+          "option_d": "The stack is empty",
+          "correct_option": "a",
+          "explanation": "After pushing A, B, C the stack is [A, B, C] top=C. Pop removes C, then B, leaving A on top.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "Which real-world scenario is best modelled by a stack?",
+          "option_a": "A printer job queue",
+          "option_b": "A browser's back-button history",
+          "option_c": "A hospital waiting list",
+          "option_d": "Round-robin CPU scheduling",
+          "correct_option": "b",
+          "explanation": "The browser back button pops the most recently visited page — a classic LIFO pattern.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "What is the time complexity of both push and pop on a stack implemented with a singly linked list (inserting/removing at the head)?",
+          "option_a": "O(n)",
+          "option_b": "O(log n)",
+          "option_c": "O(1)",
+          "option_d": "O(n²)",
+          "correct_option": "c",
+          "explanation": "Inserting and removing at the head of a linked list requires only pointer updates — O(1).",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Queues",
+      "slug": "queues",
+      "order_index": 5,
+      "description": "A queue is a First-In, First-Out (FIFO) data structure. Elements are enqueued at the rear and dequeued from the front. Queues model any real-world waiting line and are the backbone of breadth-first search and scheduling algorithms.",
+      "prerequisites": ["stacks"],
+      "segments": [
+        {
+          "title": "Queue Concepts: Enqueue, Dequeue and Front/Rear",
+          "youtube_id": "REPLACE_ME_9",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Circular Queue and Queue using Stacks",
+          "youtube_id": "REPLACE_ME_10",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "Which principle does a queue follow?",
+          "option_a": "Last In, First Out (LIFO)",
+          "option_b": "First In, First Out (FIFO)",
+          "option_c": "Highest priority first",
+          "option_d": "Random order",
+          "correct_option": "b",
+          "explanation": "A queue is FIFO: the element that has been waiting the longest is served first.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "In a queue, where are new elements added?",
+          "option_a": "Front",
+          "option_b": "Middle",
+          "option_c": "Rear (back)",
+          "option_d": "It depends on priority",
+          "correct_option": "c",
+          "explanation": "Elements are always enqueued at the rear and dequeued from the front.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "If you enqueue 1, 2, 3 and then dequeue twice, what is the front element?",
+          "option_a": "1",
+          "option_b": "2",
+          "option_c": "3",
+          "option_d": "The queue is empty",
+          "correct_option": "c",
+          "explanation": "1 and 2 are dequeued (FIFO order), leaving 3 at the front.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What problem does a circular queue solve compared to a simple linear queue using an array?",
+          "option_a": "It allows O(1) random access",
+          "option_b": "It prevents wasted space at the front after dequeues",
+          "option_c": "It supports priority ordering",
+          "option_d": "It allows negative indices",
+          "correct_option": "b",
+          "explanation": "In a linear array queue, dequeued slots at the front cannot be reused. A circular queue wraps rear back to index 0, reusing that space.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "Which algorithm uses a queue as its primary data structure?",
+          "option_a": "Depth-First Search (DFS)",
+          "option_b": "Binary Search",
+          "option_c": "Merge Sort",
+          "option_d": "Breadth-First Search (BFS)",
+          "correct_option": "d",
+          "explanation": "BFS explores neighbours level by level, using a queue to track which node to visit next.",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Trees",
+      "slug": "trees",
+      "order_index": 6,
+      "description": "A tree is a hierarchical data structure of nodes connected by edges, with one root and no cycles. Binary trees and binary search trees are the most common variants. Trees underlie file systems, databases (B-trees), and expression parsers.",
+      "prerequisites": ["queues"],
+      "segments": [
+        {
+          "title": "Binary Trees: Nodes, Height and Traversals",
+          "youtube_id": "REPLACE_ME_11",
+          "start_sec": 0,
+          "end_sec": null
+        },
+        {
+          "title": "Binary Search Tree: Insert, Search and Delete",
+          "youtube_id": "REPLACE_ME_12",
+          "start_sec": 0,
+          "end_sec": null
+        }
+      ],
+      "questions": [
+        {
+          "question_text": "In a binary tree, what is the maximum number of children a node can have?",
+          "option_a": "1",
+          "option_b": "2",
+          "option_c": "3",
+          "option_d": "Unlimited",
+          "correct_option": "b",
+          "explanation": "By definition a binary tree node has at most two children: a left child and a right child.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "Which tree traversal visits the root node first, then left subtree, then right subtree?",
+          "option_a": "Inorder",
+          "option_b": "Postorder",
+          "option_c": "Preorder",
+          "option_d": "Level-order",
+          "correct_option": "c",
+          "explanation": "Preorder = Root → Left → Right. Inorder = Left → Root → Right. Postorder = Left → Right → Root.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "In a Binary Search Tree (BST), where are values smaller than the root stored?",
+          "option_a": "In the right subtree",
+          "option_b": "In the left subtree",
+          "option_c": "At the root",
+          "option_d": "In a separate list",
+          "correct_option": "b",
+          "explanation": "BST property: all keys in the left subtree are less than the root; all keys in the right subtree are greater.",
+          "difficulty": "easy"
+        },
+        {
+          "question_text": "What is the time complexity of searching in a balanced BST with n nodes?",
+          "option_a": "O(1)",
+          "option_b": "O(n)",
+          "option_c": "O(n log n)",
+          "option_d": "O(log n)",
+          "correct_option": "d",
+          "explanation": "Each comparison halves the search space in a balanced BST, giving O(log n) — similar to binary search on a sorted array.",
+          "difficulty": "medium"
+        },
+        {
+          "question_text": "What is the worst-case time complexity of searching in an unbalanced BST (e.g. elements inserted in sorted order)?",
+          "option_a": "O(log n)",
+          "option_b": "O(n log n)",
+          "option_c": "O(n)",
+          "option_d": "O(1)",
+          "correct_option": "c",
+          "explanation": "If elements are inserted in sorted order the BST degenerates into a linked list, making search O(n).",
+          "difficulty": "hard"
+        }
+      ]
+    }
+  ]
+}

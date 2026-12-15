@@ -1,7 +1,13 @@
 """SQLAlchemy models.
 
-Importing each model here registers it with Base.metadata so Alembic
-can detect the tables and generate migrations automatically.
+Every model imported here registers itself with Base.metadata so Alembic
+can detect tables and generate migrations automatically.
+Import order matters for foreign keys: Concept before the tables that
+reference it.
 """
 
 from app.models.user import User  # noqa: F401
+from app.models.concept import Concept  # noqa: F401
+from app.models.concept_prerequisite import ConceptPrerequisite  # noqa: F401
+from app.models.segment import Segment  # noqa: F401
+from app.models.question import Question  # noqa: F401

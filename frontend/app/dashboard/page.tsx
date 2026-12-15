@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getMe, getToken, removeToken, type UserResponse } from "@/lib/api";
 
@@ -102,8 +103,19 @@ export default function DashboardPage() {
         </dl>
       </section>
 
+      {/* Quick links */}
+      <section className="mt-6 flex flex-col gap-3">
+        <Link
+          href="/learn"
+          className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-5 py-3.5 text-sm font-medium hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600"
+        >
+          <span>Start learning →</span>
+          <span className="text-zinc-400">Learning Path</span>
+        </Link>
+      </section>
+
       <p className="mt-6 text-sm text-zinc-400">
-        Full dashboard coming in Phase 3. ✦
+        Full dashboard coming in a later phase. ✦
       </p>
     </main>
   );

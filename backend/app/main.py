@@ -12,10 +12,11 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.database import check_database
 from app.routers import auth as auth_router
+from app.routers import content as content_router
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="LearnIQ API", version="0.2.0")
+app = FastAPI(title="LearnIQ API", version="0.3.0")
 
 # Only the configured frontend may call this API from a browser.
 app.add_middleware(
@@ -28,6 +29,7 @@ app.add_middleware(
 
 # Mount routers. All endpoints sit under /api to match NEXT_PUBLIC_API_URL.
 app.include_router(auth_router.router, prefix="/api")
+app.include_router(content_router.router, prefix="/api")
 
 
 @app.get("/api/health")
