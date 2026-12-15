@@ -159,6 +159,7 @@ export type ConceptListItem = {
   order_index: number;
   description: string | null;
   prerequisite_ids: number[];
+  is_locked: boolean;
 };
 
 export type ConceptDetail = {
@@ -170,6 +171,58 @@ export type ConceptDetail = {
   prerequisite_ids: number[];
   segments: SegmentOut[];
   question_count: number;
+  is_locked: boolean;
+};
+
+// ---------------------------------------------------------------------------
+// Quiz + mastery types
+// ---------------------------------------------------------------------------
+
+export type QuizQuestionOut = {
+  id: number;
+  question_text: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  difficulty: string;
+};
+
+export type AnswerSubmit = {
+  question_id: number;
+  selected_option: string; // "a" | "b" | "c" | "d"
+};
+
+export type AnswerResult = {
+  question_id: number;
+  question_text: string;
+  selected_option: string;
+  correct_option: string;
+  is_correct: boolean;
+  explanation: string | null;
+};
+
+export type MasteryOut = {
+  concept_id: number;
+  score: number;
+  status: string; // "weak" | "average" | "strong"
+};
+
+export type QuizResult = {
+  score: number;
+  total: number;
+  answers: AnswerResult[];
+  mastery_before: MasteryOut | null;
+  mastery_after: MasteryOut;
+};
+
+export type ConceptMasteryItem = {
+  concept_id: number;
+  concept_slug: string;
+  concept_name: string;
+  score: number | null;
+  status: string | null; // "weak" | "average" | "strong" | null
+  is_locked: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -213,6 +266,75 @@ export async function getConceptBySlug(
   }
 
   return (await response.json()) as ConceptDetail;
+}
+
+// ---------------------------------------------------------------------------
+// Quiz + mastery API calls
+// ---------------------------------------------------------------------------
+
+export async function getConceptQuiz(
+  slug: string,
+  token: string,
+): Promise<QuizQuestionOut[]> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/concepts/${encodeURIComponent(slug)}/quiz`,
+    { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
+  );
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 403) {
+    const message = await extractErrorMessage(response, "This concept is locked.");
+    throw new Error(`LOCKED:${message}`);
+  }
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load quiz.");
+    throw new Error(message);
+  }
+  return (await response.json()) as QuizQuestionOut[];
+}
+
+export async function submitQuiz(
+  slug: string,
+  answers: AnswerSubmit[],
+  token: string,
+): Promise<QuizResult> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/concepts/${encodeURIComponent(slug)}/quiz/submit`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ answers }),
+    },
+  );
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 403) {
+    const message = await extractErrorMessage(response, "This concept is locked.");
+    throw new Error(`LOCKED:${message}`);
+  }
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to submit quiz.");
+    throw new Error(message);
+  }
+  return (await response.json()) as QuizResult;
+}
+
+export async function getMastery(token: string): Promise<ConceptMasteryItem[]> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/mastery`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load mastery.");
+    throw new Error(message);
+  }
+  return (await response.json()) as ConceptMasteryItem[];
 }
 
 // ---------------------------------------------------------------------------

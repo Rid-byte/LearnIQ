@@ -1,7 +1,10 @@
 """Content router — read-only browsing of concepts, segments, and question counts.
 
 All endpoints require a valid JWT (login required). Correct answers are
-never returned here; that is the quiz router's job (Phase 5).
+never returned here; that is the quiz router's job.
+
+is_locked is now computed per request using the user's mastery map.
+Mastery is queried once and passed into the unlock helper — no N+1 queries.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,6 +15,7 @@ from app.dependencies import get_current_user
 from app.models.concept import Concept
 from app.models.user import User
 from app.schemas.content import ConceptDetail, ConceptListItem, SegmentOut
+from app.services.mastery import build_mastery_map, is_concept_unlocked
 
 router = APIRouter(prefix="/concepts", tags=["content"])
 
@@ -23,13 +27,12 @@ def _prerequisite_ids(concept: Concept) -> list[int]:
 
 @router.get("", response_model=list[ConceptListItem])
 def list_concepts(
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ConceptListItem]:
-    """Return all concepts ordered by order_index.
+    """Return all concepts ordered by order_index, with is_locked per user.
 
-    Each item includes the concept's prerequisite IDs so the frontend can
-    resolve prerequisite names from the same list without a second request.
+    Mastery is loaded once; lock state is computed in Python.
     """
     concepts = (
         db.query(Concept)
@@ -37,6 +40,9 @@ def list_concepts(
         .order_by(Concept.order_index)
         .all()
     )
+
+    # Single mastery query for this user — avoids N+1 as concepts grow.
+    mastery_map = build_mastery_map(db, current_user.id)
 
     return [
         ConceptListItem(
@@ -46,6 +52,7 @@ def list_concepts(
             order_index=c.order_index,
             description=c.description,
             prerequisite_ids=_prerequisite_ids(c),
+            is_locked=not is_concept_unlocked(c, mastery_map),
         )
         for c in concepts
     ]
@@ -54,13 +61,11 @@ def list_concepts(
 @router.get("/{slug}", response_model=ConceptDetail)
 def get_concept(
     slug: str,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ConceptDetail:
-    """Return full detail for one concept including its segments and question count.
-
-    Segments are ordered by order_index (enforced in the Concept relationship).
-    Questions are counted but not returned — answers stay server-side.
+    """Return full detail for one concept including segments, question count,
+    and whether it is locked for the requesting user.
     """
     concept = (
         db.query(Concept)
@@ -78,6 +83,8 @@ def get_concept(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept '{slug}' not found.",
         )
+
+    mastery_map = build_mastery_map(db, current_user.id)
 
     return ConceptDetail(
         id=concept.id,
@@ -98,4 +105,5 @@ def get_concept(
             for s in concept.segments
         ],
         question_count=len(concept.questions),
+        is_locked=not is_concept_unlocked(concept, mastery_map),
     )

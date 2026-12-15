@@ -3,15 +3,13 @@
 /**
  * /learn/[topicSlug] — Concept detail page
  *
- * Shows the concept description and its segments as cards.
- * Clicking a card opens a modal with the YouTube embed
- * (youtube-nocookie.com) starting at start_sec.
- * If the youtube_id starts with "REPLACE_ME", the modal shows a placeholder
- * message instead of an empty or broken embed.
+ * Shows concept description, video segment cards (modal on click),
+ * and a "Take quiz" button at the bottom.
+ * - If the concept is locked, the button is disabled with an explanation.
+ * - If unlocked, it navigates to /learn/[topicSlug]/quiz.
  *
- * Uses a plain <dialog> element — no extra library needed.
- * The slug is read from the page's params prop (not useParams) to avoid
- * the Next.js "URL data outside Suspense" dev warning.
+ * Slug read from params prop (not useParams) to avoid the Next.js
+ * "URL data outside Suspense" dev warning.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -26,7 +24,7 @@ import {
 } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
-// Modal
+// Segment modal (unchanged from previous step)
 // ---------------------------------------------------------------------------
 
 function SegmentModal({
@@ -38,18 +36,12 @@ function SegmentModal({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Open the native dialog when the component mounts.
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
+  useEffect(() => { dialogRef.current?.showModal(); }, []);
 
-  // Close on backdrop click (the dialog element itself, not its children).
   function handleBackdropClick(e: React.MouseEvent<HTMLDialogElement>) {
     if (e.target === dialogRef.current) onClose();
   }
 
-  // Close on Escape key — browsers fire "cancel" on <dialog> for Escape.
-  // We listen here so React state stays in sync when the user presses Escape.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -59,7 +51,6 @@ function SegmentModal({
   }, [onClose]);
 
   const isPlaceholder = segment.youtube_id.startsWith("REPLACE_ME");
-
   const embedUrl = isPlaceholder
     ? null
     : `https://www.youtube-nocookie.com/embed/${segment.youtube_id}?start=${segment.start_sec}&autoplay=1&rel=0`;
@@ -68,29 +59,16 @@ function SegmentModal({
     <dialog
       ref={dialogRef}
       onClick={handleBackdropClick}
-      // position:fixed + inset:0 + margin:auto centres the dialog in the
-      // viewport on all browsers. max-height + overflow-y keep it usable on
-      // short mobile screens. The ::backdrop pseudo-element is styled via the
-      // Tailwind backdrop: variant below.
       style={{ position: "fixed", inset: 0, margin: "auto" }}
       className="w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-0 shadow-xl backdrop:bg-black/60 dark:border-zinc-700 dark:bg-zinc-900"
     >
-      {/* Modal header */}
       <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
-        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">
-          {segment.title}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-        >
+        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">{segment.title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close"
+          className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
           ✕
         </button>
       </div>
-
-      {/* Modal body */}
       <div className="p-5">
         {isPlaceholder ? (
           <div className="flex h-48 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800">
@@ -103,18 +81,12 @@ function SegmentModal({
             </p>
           </div>
         ) : (
-          /* 16:9 responsive wrapper */
           <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-            <iframe
-              src={embedUrl!}
-              title={segment.title}
+            <iframe src={embedUrl!} title={segment.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="absolute inset-0 h-full w-full"
-            />
+              allowFullScreen className="absolute inset-0 h-full w-full" />
           </div>
         )}
-
         {segment.end_sec != null && !isPlaceholder && (
           <p className="mt-3 text-xs text-zinc-400">
             Clip: {segment.start_sec}s – {segment.end_sec}s
@@ -126,52 +98,38 @@ function SegmentModal({
 }
 
 // ---------------------------------------------------------------------------
-// Page — slug comes from the params prop, not useParams(), to avoid the
-// Next.js "URL data outside Suspense" warning on dynamic route pages.
+// Page
 // ---------------------------------------------------------------------------
 
-type Props = {
-  params: Promise<{ topicSlug: string }>;
-};
+type Props = { params: Promise<{ topicSlug: string }> };
 
 export default function ConceptPage({ params }: Props) {
   const router = useRouter();
-
   const [topicSlug, setTopicSlug] = useState<string | null>(null);
   const [concept, setConcept] = useState<ConceptDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeSegment, setActiveSegment] = useState<SegmentOut | null>(null);
 
-  // Unwrap the params Promise once on mount, then fetch the concept.
   useEffect(() => {
     params.then(({ topicSlug: slug }) => setTopicSlug(slug));
   }, [params]);
 
   useEffect(() => {
     if (topicSlug === null) return;
-
     const token = getToken();
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
+    if (!token) { router.replace("/login"); return; }
 
     getConceptBySlug(topicSlug, token)
       .then(setConcept)
       .catch((err: unknown) => {
         if (err instanceof Error && err.message === "UNAUTHORIZED") {
-          removeToken();
-          router.replace("/login");
-          return;
+          removeToken(); router.replace("/login"); return;
         }
         if (err instanceof Error && err.message === "NOT_FOUND") {
-          setError("Concept not found.");
-          return;
+          setError("Concept not found."); return;
         }
-        setError(
-          err instanceof Error ? err.message : "Failed to load concept.",
-        );
+        setError(err instanceof Error ? err.message : "Failed to load concept.");
       })
       .finally(() => setLoading(false));
   }, [topicSlug, router]);
@@ -189,13 +147,8 @@ export default function ConceptPage({ params }: Props) {
   if (error || !concept) {
     return (
       <main className="mx-auto w-full max-w-2xl px-6 py-16">
-        <p className="text-sm text-red-600" role="alert">
-          {error ?? "Something went wrong."}
-        </p>
-        <Link
-          href="/learn"
-          className="mt-4 inline-block text-sm text-zinc-500 underline underline-offset-4"
-        >
+        <p className="text-sm text-red-600" role="alert">{error ?? "Something went wrong."}</p>
+        <Link href="/learn" className="mt-4 inline-block text-sm text-zinc-500 underline underline-offset-4">
           ← Back to Learning Path
         </Link>
       </main>
@@ -205,18 +158,12 @@ export default function ConceptPage({ params }: Props) {
   return (
     <>
       <main className="mx-auto w-full max-w-2xl px-6 py-16">
-        {/* Breadcrumb */}
-        <Link
-          href="/learn"
-          className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-        >
+        <Link href="/learn"
+          className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
           ← Learning Path
         </Link>
 
-        {/* Concept header */}
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight">
-          {concept.name}
-        </h1>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight">{concept.name}</h1>
 
         {concept.description && (
           <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
@@ -225,8 +172,7 @@ export default function ConceptPage({ params }: Props) {
         )}
 
         <p className="mt-2 text-xs text-zinc-400">
-          {concept.question_count} practice question
-          {concept.question_count !== 1 ? "s" : ""}
+          {concept.question_count} practice question{concept.question_count !== 1 ? "s" : ""}
         </p>
 
         {/* Segments */}
@@ -238,30 +184,18 @@ export default function ConceptPage({ params }: Props) {
                 const isPlaceholder = seg.youtube_id.startsWith("REPLACE_ME");
                 return (
                   <li key={seg.id}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveSegment(seg)}
-                      className="group flex w-full items-center gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600"
-                    >
-                      {/* Play icon */}
+                    <button type="button" onClick={() => setActiveSegment(seg)}
+                      className="group flex w-full items-center gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 group-hover:bg-zinc-200 dark:bg-zinc-800 dark:group-hover:bg-zinc-700">
                         ▶
                       </span>
-
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">
-                          {seg.title}
-                        </p>
+                        <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">{seg.title}</p>
                         {isPlaceholder && (
-                          <p className="text-xs text-amber-500">
-                            Video ID not added yet
-                          </p>
+                          <p className="text-xs text-amber-500">Video ID not added yet</p>
                         )}
                       </div>
-
-                      <span className="shrink-0 text-sm text-zinc-400 transition-transform group-hover:translate-x-0.5">
-                        →
-                      </span>
+                      <span className="shrink-0 text-sm text-zinc-400 transition-transform group-hover:translate-x-0.5">→</span>
                     </button>
                   </li>
                 );
@@ -269,16 +203,41 @@ export default function ConceptPage({ params }: Props) {
             </ul>
           </section>
         ) : (
-          <p className="mt-10 text-sm text-zinc-400">
-            No video clips added yet.
-          </p>
+          <p className="mt-10 text-sm text-zinc-400">No video clips added yet.</p>
         )}
+
+        {/* Take quiz */}
+        <section className="mt-10 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+          <h2 className="text-base font-semibold">Ready to test yourself?</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            {concept.question_count} question{concept.question_count !== 1 ? "s" : ""} · your mastery score updates after every attempt
+          </p>
+
+          {concept.is_locked ? (
+            <>
+              <p className="mt-3 text-sm text-amber-600 dark:text-amber-400">
+                🔒 This concept is locked. Complete its prerequisites first.
+              </p>
+              <button
+                type="button"
+                disabled
+                className="mt-4 w-full rounded-full bg-zinc-100 py-2.5 text-sm font-medium text-zinc-400 cursor-not-allowed dark:bg-zinc-800 dark:text-zinc-600"
+              >
+                Take quiz
+              </button>
+            </>
+          ) : (
+            <Link
+              href={`/learn/${concept.slug}/quiz`}
+              className="mt-4 block w-full rounded-full bg-zinc-900 py-2.5 text-center text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            >
+              Take quiz →
+            </Link>
+          )}
+        </section>
       </main>
 
-      {/* Modal renders outside the main flow but inside the React tree */}
-      {activeSegment && (
-        <SegmentModal segment={activeSegment} onClose={closeModal} />
-      )}
+      {activeSegment && <SegmentModal segment={activeSegment} onClose={closeModal} />}
     </>
   );
 }

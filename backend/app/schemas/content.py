@@ -3,7 +3,9 @@
 Rules enforced here:
 - correct_option and explanation are NEVER included in any response schema.
   Those fields exist on the Question model but are only read by the quiz
-  router (Phase 5), never by these content endpoints.
+  router, never by these content endpoints.
+- is_locked is computed server-side from the user's mastery map and the
+  concept's prerequisites; it is never stored on the concept row itself.
 - model_config from_attributes=True lets Pydantic read SQLAlchemy ORM objects
   directly without manually converting to dicts.
 """
@@ -30,8 +32,10 @@ class ConceptListItem(BaseModel):
     slug: str
     order_index: int
     description: str | None
-    # List of concept IDs that must be completed before this one unlocks.
     prerequisite_ids: list[int]
+    # True when the user may access this concept (all prerequisites met).
+    # False when at least one prerequisite is below UNLOCK_THRESHOLD.
+    is_locked: bool
 
     model_config = {"from_attributes": True}
 
@@ -46,7 +50,7 @@ class ConceptDetail(BaseModel):
     description: str | None
     prerequisite_ids: list[int]
     segments: list[SegmentOut]
-    # Count only — the actual questions (with answers) are served by the quiz router.
     question_count: int
+    is_locked: bool
 
     model_config = {"from_attributes": True}
