@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  generatePlan,
   getConceptQuiz,
   submitQuiz,
   getToken,
@@ -51,11 +52,32 @@ function ResultScreen({
   slug,
   result,
   questions,
+  token,
 }: {
   slug: string;
   result: QuizResult;
   questions: QuizQuestionOut[];
+  token: string;
 }) {
+  const router = useRouter();
+  const [planLoading, setPlanLoading] = useState(false);
+
+  async function handleGetPlan() {
+    setPlanLoading(true);
+    try {
+      await generatePlan(token);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "UNAUTHORIZED") {
+        removeToken();
+        router.push("/login");
+        return;
+      }
+      // RATE_LIMITED or any other error — just go to dashboard; it shows existing plan.
+    } finally {
+      setPlanLoading(false);
+    }
+    router.push("/dashboard");
+  }
   const qMap = Object.fromEntries(questions.map((q) => [q.id, q]));
 
   return (
@@ -170,19 +192,31 @@ function ResultScreen({
       </section>
 
       {/* Navigation */}
-      <div className="mt-8 flex gap-3">
-        <Link
-          href={`/learn/${slug}`}
-          className="flex-1 rounded-full border border-zinc-300 py-2.5 text-center text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      <div className="mt-8 flex flex-col gap-3">
+        <div className="flex gap-3">
+          <Link
+            href={`/learn/${slug}`}
+            className="flex-1 rounded-full border border-zinc-300 py-2.5 text-center text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          >
+            ← Back to concept
+          </Link>
+          <Link
+            href="/learn"
+            className="flex-1 rounded-full bg-zinc-900 py-2.5 text-center text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          >
+            Learning Path →
+          </Link>
+        </div>
+
+        {/* Get my coach plan — calls generatePlan then navigates to dashboard */}
+        <button
+          type="button"
+          onClick={handleGetPlan}
+          disabled={planLoading}
+          className="w-full rounded-full border border-blue-300 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-blue-700 dark:text-blue-400 dark:hover:bg-blue-950/30"
         >
-          ← Back to concept
-        </Link>
-        <Link
-          href="/learn"
-          className="flex-1 rounded-full bg-zinc-900 py-2.5 text-center text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          Learning Path →
-        </Link>
+          {planLoading ? "Building your plan…" : "Get my coach plan →"}
+        </button>
       </div>
     </div>
   );
@@ -309,7 +343,7 @@ export default function QuizPage({ params }: Props) {
       {result ? (
         // ---- Result screen ----
         <div className="mt-6">
-          <ResultScreen slug={slug!} result={result} questions={questions} />
+          <ResultScreen slug={slug!} result={result} questions={questions} token={getToken() ?? ""} />
         </div>
       ) : (
         // ---- Quiz screen ----

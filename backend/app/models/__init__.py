@@ -14,3 +14,5 @@ from app.models.question import Question  # noqa: F401
 from app.models.quiz_attempt import QuizAttempt  # noqa: F401
 from app.models.attempt_answer import AttemptAnswer  # noqa: F401
 from app.models.mastery import Mastery  # noqa: F401
+from app.models.study_plan import StudyPlan  # noqa: F401
+from app.models.agent_log import AgentLog  # noqa: F401

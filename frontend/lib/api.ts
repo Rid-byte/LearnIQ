@@ -338,6 +338,113 @@ export async function getMastery(token: string): Promise<ConceptMasteryItem[]> {
 }
 
 // ---------------------------------------------------------------------------
+// Coach types
+// ---------------------------------------------------------------------------
+
+export type PlanStep = {
+  type: string; // "watch_clip" | "retake_quiz" | "revise"
+  concept_slug: string;
+  reason: string;
+  segment_id: number | null;
+  segment_title: string | null;
+  segment_youtube_id: string | null;
+  segment_start_sec: number | null;
+  segment_end_sec: number | null;
+};
+
+export type StudyPlanOut = {
+  id: number;
+  steps: PlanStep[];
+  summary: string;
+  source: string; // "agent" | "fallback"
+  created_at: string;
+};
+
+export type AgentLogEntry = {
+  id: number;
+  run_id: string;
+  step_number: number;
+  tool_name: string;
+  tool_input: Record<string, unknown>;
+  tool_output: Record<string, unknown>;
+  duration_ms: number;
+  created_at: string;
+};
+
+export type RunListItem = {
+  run_id: string;
+  created_at: string;
+  step_count: number;
+  source: string;
+};
+
+// ---------------------------------------------------------------------------
+// Coach API calls
+// ---------------------------------------------------------------------------
+
+export async function generatePlan(token: string): Promise<StudyPlanOut> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/coach/plan`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 429) throw new Error("RATE_LIMITED");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to generate plan.");
+    throw new Error(message);
+  }
+  return (await response.json()) as StudyPlanOut;
+}
+
+export async function getLatestPlan(token: string): Promise<StudyPlanOut> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/coach/plan`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load plan.");
+    throw new Error(message);
+  }
+  return (await response.json()) as StudyPlanOut;
+}
+
+export async function getCoachRuns(token: string): Promise<RunListItem[]> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}/coach/runs`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load runs.");
+    throw new Error(message);
+  }
+  return (await response.json()) as RunListItem[];
+}
+
+export async function getCoachRun(
+  runId: string,
+  token: string,
+): Promise<AgentLogEntry[]> {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(
+    `${baseUrl}/coach/runs/${encodeURIComponent(runId)}`,
+    { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
+  );
+  if (response.status === 401) throw new Error("UNAUTHORIZED");
+  if (response.status === 404) throw new Error("NOT_FOUND");
+  if (!response.ok) {
+    const message = await extractErrorMessage(response, "Failed to load run.");
+    throw new Error(message);
+  }
+  return (await response.json()) as AgentLogEntry[];
+}
+
+// ---------------------------------------------------------------------------
 // Health (unchanged from Phase 1)
 // ---------------------------------------------------------------------------
 
